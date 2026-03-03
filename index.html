@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Son Kullanma Tarihi Takip</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <h1>📦 Son Kullanma Tarihi Takip</h1>
+            <p class="subtitle">Tarihi geçen ve son kullanma tarihi yaklaşan ürünlerinizi takip edin</p>
+        </header>
+
+        <section class="summary-cards">
+            <div class="summary-card">
+                <span class="summary-label">Toplam Elde Edilen Kar</span>
+                <span class="summary-value" id="totalEarnedProfit">0,00 ₺</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Stoktaki Potansiyel Kar</span>
+                <span class="summary-value" id="totalPotentialProfit">0,00 ₺</span>
+            </div>
+        </section>
+
+        <div id="saleToast" class="sale-toast hidden"></div>
+
+        <section class="store-integration">
+            <h2>🏪 Mağaza Entegrasyonu</h2>
+            <p class="integration-desc">Stoğa giren ürünleri CSV dosyası veya Excel'den otomatik aktarın.</p>
+            <div class="integration-options">
+                <div class="drop-zone" id="dropZone">
+                    <span class="drop-icon">📁</span>
+                    <p><strong>CSV Dosyası Sürükle</strong> veya tıklayarak seç</p>
+                    <p class="drop-hint">Sütunlar: Ürün Adı, Miktar, Alış, Satış, Tarih, Not</p>
+                    <input type="file" id="csvInput" accept=".csv,.txt" hidden>
+                </div>
+                <div class="paste-zone">
+                    <label for="pasteArea">Excel'den Yapıştır:</label>
+                    <textarea id="pasteArea" placeholder="Ürün Adı [Tab] Miktar [Tab] Alış [Tab] Satış [Tab] Tarih [Tab] Not&#10;Örn: Süt	10	5	8	31.12.2025	Buzdolabında"></textarea>
+                    <button type="button" class="btn btn-secondary" id="pasteImportBtn">Yapıştırılanları İçe Aktar</button>
+                </div>
+                <a href="#" class="btn btn-outline" id="downloadTemplate">📥 Örnek CSV İndir</a>
+            </div>
+            <p id="importResult" class="import-result hidden"></p>
+        </section>
+
+        <section class="add-product">
+            <h2>Yeni Ürün Ekle</h2>
+            <form id="productForm" class="form">
+                <div class="form-group">
+                    <label for="productName">Ürün Adı</label>
+                    <input type="text" id="productName" placeholder="Örn: Süt, Yoğurt, İlaç..." required>
+                </div>
+                <div class="form-row form-row-3">
+                    <div class="form-group">
+                        <label for="quantity">Stok Miktarı</label>
+                        <input type="number" id="quantity" min="1" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="expiryDate">Son Kullanma Tarihi</label>
+                        <input type="date" id="expiryDate" required>
+                    </div>
+                </div>
+                <div class="form-row form-row-3">
+                    <div class="form-group">
+                        <label for="alisFiyati">Alış Fiyatı (₺)</label>
+                        <input type="number" id="alisFiyati" min="0" step="0.01" value="0" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="satisFiyati">Satış Fiyatı (₺)</label>
+                        <input type="number" id="satisFiyati" min="0" step="0.01" value="0" placeholder="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Not (opsiyonel)</label>
+                    <input type="text" id="notes" placeholder="Örn: Buzdolabında sakla...">
+                </div>
+                <button type="submit" class="btn btn-primary">Ürün Ekle</button>
+            </form>
+        </section>
+
+        <section class="alerts">
+            <div class="alert out-of-stock" id="outOfStockAlert">
+                <h3>📢 Stok Biten Ürünler</h3>
+                <p class="alert-desc">Bu ürünler tükendi. <strong>Yenisini sipariş edin!</strong></p>
+                <ul id="outOfStockList"></ul>
+                <p class="empty-msg" id="outOfStockEmpty">Stokta biten ürün yok.</p>
+            </div>
+            <div class="alert expired" id="expiredAlert">
+                <h3>⚠️ Tarihi Geçmiş Ürünler</h3>
+                <p class="alert-desc">Son kullanma tarihi geçmiş ürünler - bu ürünleri kullanmayın!</p>
+                <ul id="expiredList"></ul>
+                <p class="empty-msg" id="expiredEmpty">Tarihi geçmiş ürün bulunmuyor.</p>
+            </div>
+            <div class="alert today" id="todayAlert">
+                <h3>🔔 Bugün Son Kullanma Tarihi</h3>
+                <p class="alert-desc">Bugün son kullanma tarihi dolan ürünler - acilen kullanın!</p>
+                <ul id="todayList"></ul>
+                <p class="empty-msg" id="todayEmpty">Bugün son kullanma tarihi olan ürün yok.</p>
+            </div>
+            <div class="alert soon" id="soonAlert">
+                <h3>⏳ Yaklaşan Son Kullanma Tarihleri</h3>
+                <p class="alert-desc">7 gün içinde son kullanma tarihi dolacak ürünler</p>
+                <ul id="soonList"></ul>
+                <p class="empty-msg" id="soonEmpty">Yaklaşan son kullanma tarihi olan ürün yok.</p>
+            </div>
+        </section>
+
+        <section class="all-products">
+            <h2>Tüm Ürünler</h2>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">Tümü</button>
+                <button class="filter-btn" data-filter="expired">Tarihi Geçmiş</button>
+                <button class="filter-btn" data-filter="today">Bugün</button>
+                <button class="filter-btn" data-filter="soon">Yaklaşan</button>
+                <button class="filter-btn" data-filter="outOfStock">Stok Biten</button>
+            </div>
+            <ul id="allProductsList" class="product-list"></ul>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
